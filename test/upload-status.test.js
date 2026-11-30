@@ -11,6 +11,10 @@ const uploadSource = source.slice(
   source.indexOf('const upload = ('),
   source.indexOf('const getAndInitializeStats ='),
 );
+const uploadGitSource = source.slice(
+  source.indexOf('function uploadGit('),
+  source.indexOf('/* Gets updated GitHub data for the specific file in repo in question */'),
+);
 
 function makeUpload(fetchResponse, storageSet) {
   const warnings = [];
@@ -42,4 +46,43 @@ test('confirmed GitHub commit remains successful when local stats fail', async (
 test('failed GitHub upload still rejects', async () => {
   const { upload } = makeUpload({ status: 500 }, async () => {});
   await assert.rejects(upload('token', 'owner/repo', 'code', 'two-sum', 'two-sum.js'), /500/);
+});
+
+test('uploadGit sends one PUT when GitHub accepts the solution', async () => {
+  const requests = [];
+  const storageData = {
+    leethub_token: 'token',
+    mode_type: 'commit',
+    leethub_hook: 'owner/repo',
+    stats: { shas: { 'two-sum': {} } },
+  };
+  const context = vm.createContext({
+    basePath: 'LeetCode',
+    difficulty: 'Easy',
+    constructGitHubPath: () => 'https://api.github.com/example',
+    fetch: async (_url, options) => {
+      requests.push(options);
+      return requests.length === 1
+        ? { status: 201, json: async () => ({ content: { sha: 'abc123' } }) }
+        : { status: 422 };
+    },
+    getAndInitializeStats: async () => ({ shas: { 'two-sum': {} } }),
+    chrome: {
+      storage: {
+        local: {
+          get: async key => ({ [key]: storageData[key] }),
+          set: async () => {},
+        },
+      },
+    },
+    console: { log() {}, warn() {} },
+  });
+  vm.runInContext(
+    `${uploadSource}\n${uploadGitSource}\nglobalThis.testUploadGit = uploadGit;`,
+    context,
+  );
+
+  await context.testUploadGit('code', 'two-sum', 'two-sum.js', 'Add solution', 'upload');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].method, 'PUT');
 });

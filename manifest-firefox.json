@@ -3,7 +3,7 @@
   "name": "LeetHub for Zen (local)",
   "description": "Sync accepted LeetCode submissions to your GitHub repository",
   "homepage_url": "https://github.com/raphaelheinz/LeetHub-3.0",
-  "version": "0.0.16.2",
+  "version": "0.0.16.3",
   "author": "Raphael Heinz and contributors",
   "browser_action": {
     "default_icon": "assets/thumbnail.png",

@@ -1,8 +1,7 @@
 # LeetHub for Zen: local test build
 
-This is an unsigned, private Firefox/Zen port of LeetHub 3.0. This update fixes
-the status indicator so a confirmed solution commit stays green when a
-separate README, notes, or local stats update fails. It starts from
+This is an unsigned, private Firefox/Zen port of LeetHub 3.0. Version 0.0.16.3
+fixes the red checkmark caused by uploading the same solution twice. It starts from
 [raphaelheinz/LeetHub-3.0](https://github.com/raphaelheinz/LeetHub-3.0) at
 `5a98f8f41c8e7248304fcd6da1f8f1ab67dccc58` (version 0.0.16) and uses the
 Firefox packaging approach in
@@ -21,16 +20,18 @@ Firefox packaging approach in
   authorization tab after success.
 - Marked the solution upload successful after GitHub confirms its commit, even
   if a separate metadata update fails. Such failures are logged as warnings.
+- Stopped a second, unintended GitHub upload after a successful commit. This
+  duplicate request returned HTTP 422 and turned the checkmark red.
 
 ## Test in Zen
 
-If version 0.0.16.1 is already loaded, unzip the new archive over the same
+If an older version is already loaded, unzip the new archive over the same
 folder, replace its files, then click **Reload** for LeetHub on the
 `about:debugging` page. This keeps the existing temporary add-on and its Zen
 settings. If that folder is gone, remove the old temporary add-on and follow
 the fresh-install steps below.
 
-1. Unzip `leethub-zen-unsigned-0.0.16.2.zip` to a folder.
+1. Unzip `leethub-zen-unsigned-0.0.16.3.zip` to a folder.
 2. In Zen, open `about:debugging#/runtime/this-firefox` and select **Load
    Temporary Add-on**. Choose the `manifest.json` inside the unzipped folder.
 3. Disable any other LeetHub add-on while testing to avoid duplicate commits.

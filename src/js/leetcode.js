@@ -495,36 +495,32 @@ function uploadGit(
         );
       }
     })
-    .catch(err => {
-      if (err.message === '409') {
-        return getUpdatedData(
-          token,
-          hook,
-          problemName,
-          fileName,
-          useDifficultyFolder,
-          useLanguageFolder,
-        );
-      } else {
-        throw err;
-      }
-    })
-    .then(data =>
-      data != null
-        ? upload(
-            token,
-            hook,
-            code,
-            problemName,
-            fileName,
-            data.sha,
-            commitMsg,
-            cb,
-            useDifficultyFolder,
-            useLanguageFolder,
-          )
-        : undefined,
-    );
+    .catch(async err => {
+      if (err.message !== '409') throw err;
+
+      const data = await getUpdatedData(
+        token,
+        hook,
+        problemName,
+        fileName,
+        useDifficultyFolder,
+        useLanguageFolder,
+      );
+      if (!data.sha) throw err;
+
+      return upload(
+        token,
+        hook,
+        code,
+        problemName,
+        fileName,
+        data.sha,
+        commitMsg,
+        cb,
+        useDifficultyFolder,
+        useLanguageFolder,
+      );
+    });
 }
 
 /* Gets updated GitHub data for the specific file in repo in question */
