@@ -3,13 +3,11 @@ const displayWelcomePage = () => {
   chrome.tabs.create({ url: url, active: true });
 };
 
-const closeTab = () => {
-  chrome.tabs.query({ active: true, lastFocusedWindow: true }, tabs => {
-    chrome.tabs.remove(tabs[0].id);
-  });
+const closeTab = sender => {
+  if (sender?.tab?.id != null) chrome.tabs.remove(sender.tab.id);
 };
 
-const handleMessage = request => {
+const handleMessage = (request, sender) => {
   if (!request) {
     console.log('Received undefined message');
     return;
@@ -21,14 +19,20 @@ const handleMessage = request => {
 
   if (request.closeWebPage) {
     if (request.isSuccess) {
-      chrome.storage.local.set({ leethub_username: request.username });
-      chrome.storage.local.set({ leethub_token: request.token });
-      chrome.storage.local.set({ pipe_leethub: false }, () => {});
-      closeTab();
-      displayWelcomePage();
+      chrome.storage.local.set(
+        {
+          leethub_username: request.username,
+          leethub_token: request.token,
+          pipe_leethub: false,
+        },
+        () => {
+          closeTab(sender);
+          displayWelcomePage();
+        },
+      );
     } else {
-      alert('Error while trying to authenticate your profile!');
-      closeTab();
+      chrome.storage.local.set({ pipe_leethub: false });
+      console.error('GitHub authorization failed');
     }
   }
 };

@@ -1,0 +1,57 @@
+{
+  "manifest_version": 2,
+  "name": "LeetHub for Zen (local)",
+  "description": "Sync accepted LeetCode submissions to your GitHub repository",
+  "homepage_url": "https://github.com/raphaelheinz/LeetHub-3.0",
+  "version": "0.0.16.2",
+  "author": "Raphael Heinz and contributors",
+  "browser_action": {
+    "default_icon": "assets/thumbnail.png",
+    "default_popup": "src/html/popup.html"
+  },
+  "icons": {
+    "16": "assets/thumbnail-16.png",
+    "48": "assets/thumbnail-48.png",
+    "128": "assets/thumbnail.png"
+  },
+  "background": {
+    "scripts": ["src/js/firefox-api.js", "src/js/background.js"]
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "tabs",
+    "https://leetcode.com/*",
+    "https://leetcode.cn/*",
+    "https://github.com/*",
+    "https://api.github.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://leetcode.com/*", "https://leetcode.cn/*"],
+      "js": ["src/js/interceptor.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://leetcode.com/*", "https://leetcode.cn/*"],
+      "js": ["src/js/firefox-api.js", "src/js/leetcode.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["src/js/firefox-api.js", "src/js/authorize.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{a48c6754-9ef3-4af6-8978-92f5058985d6}",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["authenticationInfo", "websiteContent", "websiteActivity"]
+      }
+    }
+  }
+}

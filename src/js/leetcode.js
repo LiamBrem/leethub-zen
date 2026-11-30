@@ -301,8 +301,6 @@ const upload = (
     },
     body: data,
   };
-  let updatedSha;
-
   return fetch(URL, options)
     .then(res => {
       if (res.status === 200 || res.status === 201) {
@@ -311,16 +309,23 @@ const upload = (
       throw new Error(res.status);
     })
     .then(async body => {
-      updatedSha = body.content.sha; // get updated SHA.
-      const stats = await getAndInitializeStats(problem);
-      stats.shas[problem][filename] = updatedSha;
-      return chrome.storage.local.set({ stats });
+      // GitHub has committed the file. A local stats-cache failure must not
+      // turn a successful upload into a failed status indicator.
+      try {
+        const stats = await getAndInitializeStats(problem);
+        stats.shas[problem][filename] = body.content.sha;
+        await chrome.storage.local.set({ stats });
+      } catch (err) {
+        console.warn('LeetHub could not update local stats after GitHub committed the file', err);
+      }
+      return body;
     })
-    .then(() => {
+    .then(body => {
       console.log(`Successfully committed ${filename} to github`);
       if (cb != undefined) {
         cb();
       }
+      return body;
     });
 };
 
@@ -1031,13 +1036,13 @@ LeetCodeV1.prototype.markUploadFailed = function () {
  */
 LeetCodeV2.prototype.injectAndListen = function () {
   window.addEventListener('leetHubSubmissionId', (event) => {
-    console.log('[LeetHub] Received submission ID:', event.detail.submissionId);
-    this.processSubmission(event.detail.submissionId);
+    console.log('[LeetHub] Received submission ID:', event.detail);
+    this.processSubmission(event.detail);
   });
 
   window.addEventListener('leetHubSolutionPost', (event) => {
-    const { questionSlug, content, title } = event.detail;
-    console.log('LeetHub: Received solution post event:', event.detail);
+    const { questionSlug, content, title } = JSON.parse(event.detail);
+    console.log('LeetHub: Received solution post event:', questionSlug);
     this.handleSolutionPost(questionSlug, content, title);
   });
 };
@@ -1460,6 +1465,7 @@ chrome.storage.local.get('isSync', data => {
 });
 
 const loader = (leetCode, suffix) => {
+  if (uploadState.uploading) return;
   let iterations = 0;
   // start upload indicator here
   leetCode.startSpinner();
@@ -1563,7 +1569,22 @@ const loader = (leetCode, suffix) => {
         problemName
       );
 
-      await Promise.all([updateReadMe, updateNotes, updateCode, updateRepoReadMe]);
+      const uploads = await Promise.allSettled([
+        updateReadMe,
+        updateNotes,
+        updateCode,
+        updateRepoReadMe,
+      ]);
+      const codeUpload = uploads[2];
+      if (codeUpload.status === 'rejected') {
+        throw codeUpload.reason;
+      }
+      for (const [index, name] of ['problem README', 'notes', 'solution', 'topic README'].entries()) {
+        const result = uploads[index];
+        if (index !== 2 && result.status === 'rejected') {
+          console.warn(`LeetHub ${name} upload failed after solution upload`, result.reason);
+        }
+      }
 
       uploadState.uploading = false;
       leetCode.markUploaded();

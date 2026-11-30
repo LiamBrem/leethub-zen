@@ -23,15 +23,13 @@ const localAuth = {
    * @param url The url containing the access code.
    */
   parseAccessCode(url) {
-    if (url.match(/\?error=(.+)/)) {
-      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-        var tab = tabs[0];
-        chrome.tabs.remove(tab.id, function () {});
-      });
-    } else {
-      // eslint-disable-next-line
-      this.requestToken(url.match(/\?code=([\w\/\-]+)/)[1]);
+    const redirect = new URL(url);
+    if (redirect.searchParams.has('error')) {
+      chrome.runtime.sendMessage({ closeWebPage: true, isSuccess: false });
+      return;
     }
+    const code = redirect.searchParams.get('code');
+    if (code) this.requestToken(code);
   },
 
   /**
@@ -98,9 +96,11 @@ localAuth.init(); // load params.
 const link = window.location.href;
 
 /* Check for open pipe */
-if (window.location.host === 'github.com') {
+if (window.location.host === 'github.com' && window.location.pathname === '/') {
   chrome.storage.local.get('pipe_leethub', data => {
-    if (data && data.pipe_leethub) {
+    if (data?.pipe_leethub && new URL(link).searchParams.has('code')) {
+      localAuth.parseAccessCode(link);
+    } else if (data?.pipe_leethub && new URL(link).searchParams.has('error')) {
       localAuth.parseAccessCode(link);
     }
   });

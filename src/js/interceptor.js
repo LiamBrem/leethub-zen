@@ -21,8 +21,8 @@ window.fetch = async function (...args) {
         console.log('LeetHub: Submission ID detected', data.submission_id);
         window.dispatchEvent(
           new CustomEvent('leetHubSubmissionId', {
-            detail: { submissionId: data.submission_id }
-          })
+            detail: String(data.submission_id),
+          }),
         );
       }
     } catch (e) {
@@ -51,11 +51,11 @@ window.fetch = async function (...args) {
 
           window.dispatchEvent(
             new CustomEvent('leetHubSolutionPost', {
-              detail: {
+              detail: JSON.stringify({
                 questionSlug: solutionData.questionSlug,
                 content: solutionData.content,
                 title: solutionData.title,
-              },
+              }),
             }),
           );
         } else {
@@ -82,10 +82,7 @@ XMLHttpRequest.prototype.open = function (method, url, ...args) {
 };
 
 XMLHttpRequest.prototype.send = function (data) {
-  if (
-    this._leethub_url?.includes('/graphql/') &&
-    this._leethub_method === 'POST'
-  ) {
+  if (this._leethub_url?.includes('/graphql/') && this._leethub_method === 'POST') {
     console.log('LeetHub: GraphQL POST detected via XHR');
 
     try {
@@ -107,11 +104,11 @@ XMLHttpRequest.prototype.send = function (data) {
           // Dispatch custom event to notify content script
           window.dispatchEvent(
             new CustomEvent('leetHubSolutionPost', {
-              detail: {
+              detail: JSON.stringify({
                 questionSlug: solutionData.questionSlug,
                 content: solutionData.content,
                 title: solutionData.title,
-              },
+              }),
             }),
           );
         } else {
